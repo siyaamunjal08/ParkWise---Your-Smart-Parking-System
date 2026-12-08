@@ -137,10 +137,41 @@ function getJwtConfig(options = {}) {
   };
 }
 
+const DEFAULT_DEV_CORS_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+];
+
+/**
+ * Resolve allowed CORS origins from process.env.CORS_ORIGIN (comma-separated).
+ * Defaults to local Vite origins outside production.
+ *
+ * @param {string} [rawOrigin] Override origin string for testing
+ * @returns {string[]} Normalized unique origins
+ */
+function getCorsOrigins(rawOrigin = process.env.CORS_ORIGIN) {
+  const raw = typeof rawOrigin === 'string' ? rawOrigin : String(rawOrigin || '');
+  const parsed = raw
+    .split(',')
+    .map((entry) => entry.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  if (parsed.length > 0) {
+    return Array.from(new Set(parsed));
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    return [];
+  }
+
+  return [...DEFAULT_DEV_CORS_ORIGINS];
+}
+
 module.exports = {
   rootEnvPath,
   extractDatabaseName,
   sanitizeUri,
   validateDatabaseConfig,
   getJwtConfig,
+  getCorsOrigins,
 };

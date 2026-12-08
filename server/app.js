@@ -4,7 +4,9 @@
 
 const path    = require('path');
 const express = require('express');
+const cors    = require('cors');
 const helmet  = require('helmet');
+const { getCorsOrigins } = require('./config/env');
 
 const app = express();
 
@@ -25,6 +27,27 @@ app.use(
       },
     },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  })
+);
+
+// ── Cross-Origin Resource Sharing (React / Netlify Clients) ─
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) {
+        return callback(null, true);
+      }
+      const normalizedOrigin = String(origin).trim().replace(/\/+$/, '');
+      const allowedOrigins = getCorsOrigins();
+      if (allowedOrigins.includes(normalizedOrigin)) {
+        return callback(null, true);
+      }
+      const corsErr = new Error('Not allowed by CORS');
+      corsErr.statusCode = 403;
+      return callback(corsErr);
+    },
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 
