@@ -1,172 +1,177 @@
-# ParkWise — Smart Parking Management System
+# ParkWise — Smart Parking Management System (Full MERN Stack)
 
-**ParkWise** is a full-stack smart parking management and intelligent slot recommendation platform. Built with **Node.js**, **Express 5**, and **MongoDB Atlas**, it replaces legacy browser-only storage with a multi-location backend architecture featuring ACID transactions for double-booking prevention, role-based access control (RBAC), interactive geospatial facility discovery, and live countdown-synchronized booking management.
-
----
-
-## 🌟 Overview & Workflows
-
-### 👤 User Workflow (Driver)
-1. **Registration & Authentication**: Drivers register an account (`/register.html`) or log in (`/login.html`). Upon authentication, a signed JWT is issued and stored in browser `sessionStorage` (tab-scoped; zero plaintext passwords stored in the browser).
-2. **Facility Discovery & Search**: Drivers browse public parking locations (`/locations.html`) using debounced text search, city/area filtering, current total/available slot counters, and an interactive Leaflet map.
-3. **Slot Recommendation & Selection**: Viewing a location (`/booking.html?locationId=...`) displays compatible enabled parking slots (`car`, `bike`, `ev`) with clear pricing in paise and integer Rupees. The system provides deterministic top-3 rule-based slot recommendations prioritizing lowest price and nearest distance.
-4. **Immediate Booking**: Booking a slot executes an atomic MongoDB transaction. Pre-POST recovery guards prevent duplicate payments across network timeouts using unique UUID `requestId` idempotency.
-5. **Saved Vehicles & Autofill**: Drivers manage frequently used vehicles (`label`, `registrationNumber`, `type`) from the dashboard modal. Compatible saved vehicles automatically autofill the booking form with strict type safety.
-6. **Active Dashboard & History**: Drivers track their active reservation with a live second-by-second countdown synchronized to server time (`/dashboard.html`). Past records can be searched, sorted, and paginated (`/history.html`), and active bookings can be cancelled atomically to release the claimed slot.
-
-### 🛡️ Administrator Workflow (Operator)
-1. **Operator Sign-In**: Administrators authenticate via `/login.html`. Dynamic database role verification grants access to the restricted console (`/admin.html`).
-2. **Create Draft Facility**: Admins create a new parking facility (`name`, `category`, `address`, `city`, `area`, `contactPhone`, `latitude`, `longitude`, `facilities`). New facilities start in `draft` status.
-3. **Add Parking Slots**: Admins create individual slots (`code`, `zone`, `floor`, `vehicleType`, `pricePerHourPaise`, `distanceFromEntry`, `features`) scoped to the facility.
-4. **Publish Facility**: Transitioning a facility to `active` is validated against backend preconditions: a location cannot be published until it possesses valid coordinates, an address, and at least one enabled slot.
-5. **Manage Slot Operations**: Admins can toggle a slot's `serviceStatus` to `maintenance` or `disabled` without corrupting active booking snapshots.
-6. **Telemetry & Audit Logging**: Admins monitor system-wide occupancy statistics and audit driver bookings with populated user contact details (sensitive `passwordHash` strictly excluded).
+**ParkWise** is a full-stack smart parking discovery, booking, and facility management platform built iteratively across **three evaluations**: starting as a client-side web app in **Eval-1**, adding a secure Node.js + Express 5 + MongoDB Atlas backend in **Eval-2**, and upgrading the frontend into a modern **React + Vite + Tailwind CSS Single Page Application** connected cross-origin via **Axios & CORS** in **Eval-3**.
 
 ---
 
-## 🏗️ Architecture & Technology Stack
+## Live Deployment
 
-### System Architecture
+- **React Frontend (Netlify):** https://parkwise-your-smart-parking-system.netlify.app
+- **Express REST API (Render):** https://parkwise-your-smart-parking-system.onrender.com
+- **API Liveness Check:** https://parkwise-your-smart-parking-system.onrender.com/api/health
+- **Database Readiness Check:** https://parkwise-your-smart-parking-system.onrender.com/api/ready
+
+---
+
+## Evolution Across All 3 Evaluations
+
+| Evaluation | Focus Area | Key Technologies & Deliverables |
+| :--- | :--- | :--- |
+| **Eval-1 (CE1)** | Static Frontend & Browser Storage | Semantic HTML5, CSS3 glassmorphism dark UI, modular Vanilla JavaScript, client-side validation (`validation.js`), `localStorage`/`sessionStorage` mock data adapter (`storage.js`), `data/parking.json` 60-slot seed template. |
+| **Eval-2 (CE2)** | Backend MVC, Security & Concurrency | Node.js, Express 5 (`express`), MongoDB Atlas & Mongoose 8, MVC + Service layer (`models/`, `controllers/`, `routes/`, `middleware/`, `services/`), `bcryptjs` password hashing, JWT Bearer auth, RBAC (`requireAuth`, `requireAdmin`), Helmet CSP, rate limiting, MongoDB ACID transactions, UUIDv4 `requestId` idempotency, 30s booking expiry sweeper, Postman collection, and `node:test` unit + integration suites. |
+| **Eval-3 (FE)** | React SPA & MERN Integration | React + Vite (`client/`), JSX functional components, `props`, `useState`, controlled forms, conditional rendering, lists & keys, `useEffect` (with debounce, polling, Leaflet map, and timer cleanup), React Router (`BrowserRouter`, nested `MainLayout`/`AuthLayout` with `<Outlet />`, parameterized `/booking/:locationId`), Context API (`AuthContext`, `ToastContext`), Axios request/response interceptors, Tailwind CSS responsive layouts, Protected/Admin/Guest route guards, Express `cors`, and Netlify SPA routing (`netlify.toml`). |
+
+---
+
+## Core Workflows & Features
+
+### Driver (User)
+- **Authentication:** Register and log in with strict client + server validation. Signed JWT and user profile are stored in browser `sessionStorage` (`sps_session`); plaintext passwords are never stored in the browser.
+- **Facility Discovery & Interactive Map:** Search active/closed parking locations by keyword, city, or area with debounced requests, pagination, facility details modal, and interactive **Leaflet / OpenStreetMap** pins.
+- **Slot Selection & Smart Recommendations:** Navigate to `/booking/:locationId` to view real-time slot availability (`car`, `bike`, `ev`), filter by vehicle type/zone/floor, and view top-3 deterministic rule-based recommendations (price, distance from entry, features).
+- **Atomic & Idempotent Booking:** Booking computes estimated cost in integer paise (`pricePerHourPaise`) on the client while the server enforces authoritative start/end times and total amount inside a MongoDB transaction. Unique UUIDv4 `requestId` prevents duplicate bookings on retries.
+- **Dashboard & Saved Vehicles:** Live 1-second countdown timer synced to `serverTime`, atomic booking cancellation, 30-second background polling (paused when tab is hidden), and full Saved Vehicles CRUD (`/api/vehicles`) with booking-form autofill.
+- **Booking History:** Filter past/active/completed/cancelled bookings, search across snapshots, sort (`newest`, `oldest`, `cost-high`, `cost-low`, `duration-high`), and paginate records.
+
+### Administrator (Operator)
+- **Protected Admin Console (`/admin`):** Guarded on both client (`AdminRoute` showing `403 Access Denied` for non-admins without logging out) and server (`requireAuth` + `requireAdmin`). Admin accounts are created exclusively via `npm run admin:create`.
+- **Overview Telemetry:** Live system counts across locations, slots, users, and bookings (`GET /api/admin/summary`).
+- **Location Lifecycle Management:** Create, edit (with interactive Leaflet pin-picker), publish (`draft` → `active` after precondition checks), close, reopen, and soft-archive locations.
+- **Slot Inventory & Audit Log:** Manage per-location slots (`enabled`, `maintenance`, `archived`) and audit customer bookings with safe populated contact details (`passwordHash` strictly excluded).
+
+---
+
+## System Architecture
+
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│                   React SPA Frontend (Netlify)                       │
+│   client/ — React + Vite + Tailwind CSS + React Router + Leaflet     │
+│   Context API (Auth & Toast) • Axios Interceptors • sessionStorage   │
+└──────────────────────────────────┬───────────────────────────────────┘
+                                   │ HTTPS REST + CORS + Bearer JWT
+┌──────────────────────────────────▼───────────────────────────────────┐
+│                  Express 5 API Server (Render)                       │
+│   server/ — CORS • Helmet • Rate Limiter • Auth/RBAC Middleware      │
+│   MVC Controllers • Booking Transaction Service • Expiry Sweeper     │
+└──────────────────────────────────┬───────────────────────────────────┘
+                                   │ Mongoose 8 (Replica Set)
+┌──────────────────────────────────▼───────────────────────────────────┐
+│                      MongoDB Atlas Cluster                           │
+│   Users • ParkingLocations • ParkingSlots • Bookings • Vehicles      │
+└──────────────────────────────────────────────────────────────────────┘
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                       Client Browser                        │
-│   Vanilla JS (ES6 Modules) • Semantic HTML5 • CSS3 Modern  │
-│   Leaflet.js Map • SessionStore JWT • Client Clock Sync     │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ JSON REST API (HTTP locally; HTTPS when deployed behind TLS)
-┌──────────────────────────────▼──────────────────────────────┐
-│                    Express 5 API Server                     │
-│   Helmet Security Headers • Rate Limiting • Auth Middleware │
-│   Booking Concurrency Service • Expiry Sweeper Reconciler   │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ Mongoose 8 / Replica Set
-┌──────────────────────────────▼──────────────────────────────┐
-│                     MongoDB Atlas Cluster                   │
-│   ACID Transactions • Partial Unique Indexes • Expiry Reconciliation │
-│   Users • Locations • Slots • Bookings • Vehicles           │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Technology Stack
-- **Backend Runtime**: Node.js (v20+)
-- **API Framework**: Express 5 (`express@5.0.1`)
-- **Database & ODM**: MongoDB Atlas (Replica Set required for transactions) with Mongoose 8 (`mongoose@8.24.5`)
-- **Security & Cryptography**: Helmet 8, bcryptjs (10 salt rounds, 72-byte truncation guard), JSON Web Tokens (`jsonwebtoken`)
-- **Frontend Architecture**: Pure Vanilla JavaScript (zero UI framework dependencies), CSS Custom Properties, Glassmorphism dark mode, Leaflet 1.9.4
-- **Testing Runner**: Node native test runner (`node:test`, `node:assert`); integration tests use the separate TEST_MONGODB_URI database.
-- **API Verification**: Postman Collection (v2.1.0 schema) and Postman CLI
 
 ---
 
-## 🔌 API Endpoint Summary
+## Repository Structure
 
-| Route Group | Base Path | Auth Level | Purpose |
+```text
+ParkWise-Eval-3/
+├── client/                  # Eval-3 React + Vite + Tailwind SPA (deployed on Netlify)
+│   ├── public/              # Static assets & SPA _redirects backup
+│   └── src/
+│       ├── components/      # Reusable functional components (layout, common, auth, locations, booking, dashboard, admin)
+│       ├── context/         # AuthContext & ToastContext (Context API + useContext)
+│       ├── hooks/           # Custom hooks (useDebounce, useCountdown)
+│       ├── pages/           # Route pages (Home, Locations, Booking, Login, Register, Dashboard, History, Admin, NotFound)
+│       ├── services/        # Axios instance + auth, location, booking, vehicle & admin API modules
+│       └── utils/           # Validation, formatters, sessionStorage helper, safe returnUrl guard
+├── server/                  # Eval-2 Express 5 MVC Backend (deployed on Render)
+│   ├── config/              # Environment validation & MongoDB connection
+│   ├── controllers/         # Auth, location, booking & vehicle request handlers
+│   ├── middleware/          # JWT/RBAC auth guards & rate limiters
+│   ├── models/              # Mongoose schemas (User, ParkingLocation, ParkingSlot, Booking, Vehicle)
+│   ├── routes/              # REST route definitions (/api/auth, /locations, /bookings, /vehicles, /admin)
+│   ├── scripts/             # DB check, demo seeder, interactive admin CLI, syntax linter
+│   ├── services/            # Atomic booking transactions, cancellation, recommendations & expiry sweeper
+│   └── utils/               # Password hashing, JWT signing & DTO sanitization
+├── public/                  # Eval-1 / Eval-2 Vanilla HTML/CSS/JS frontend (retained for legacy test suite)
+├── data/                    # Original 60-slot parking.json seed template
+├── postman/                 # Postman v2.1 collection & environment template
+├── tests/                   # Node native test runner unit & integration suites
+├── netlify.toml             # Netlify build settings (base = "client") & SPA /* -> /index.html 200 redirect
+├── package.json             # Backend scripts & dependencies
+└── .env.example             # Backend environment template
+```
+
+---
+
+## API Endpoint Summary
+
+| Group | Method & Path | Access | Purpose |
 | :--- | :--- | :--- | :--- |
-| **System Diagnostics** | `GET /api/health`, `GET /api/ready` | Public | Liveness probe and MongoDB Atlas readiness verification. |
-| **Authentication** | `/api/auth` | Public / Bearer | `POST /register`, `POST /login`, `GET /me` (token verification). |
-| **Public Locations** | `/api/locations` | Public | Search, city/area filtering, detail, slot availability, and slot recommendations. |
-| **Bookings** | `/api/bookings` | User Bearer | `POST /` (atomic slot claim), `GET /me` (all-time counts & pagination), `PATCH /:id/cancel`. |
-| **Saved Vehicles** | `/api/vehicles` | User Bearer | `GET /me`, `POST /`, `PATCH /:id`, `DELETE /:id` (strictly user-isolated CRUD). |
-| **Admin Operations** | `/api/admin` | Admin Bearer | `/summary` (occupancy metrics), `/locations` (CRUD & publish), `/slots` (nested management), `/bookings` (audit log). |
+| **Diagnostics** | `GET /api/health`, `GET /api/ready` | Public | Server liveness and MongoDB readiness check |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login` | Public | Register driver (`role: 'user'`) or authenticate & issue JWT |
+| **Profile** | `GET /api/auth/me` | Bearer | Verify token and return current user profile from DB |
+| **Locations** | `GET /api/locations`, `GET /api/locations/:locationId` | Public | Search/filter active & closed facilities and fetch facility detail |
+| **Slots & AI Recs** | `GET /api/locations/:locationId/slots`, `/recommendations` | Public | Live slot availability and top-3 ranked recommendations |
+| **Bookings** | `POST /api/bookings`, `GET /api/bookings/me`, `PATCH /api/bookings/:bookingId/cancel` | Bearer | Atomic slot claim (`requestId`), paginated history & counts, cancellation |
+| **Vehicles** | `GET /api/vehicles/me`, `POST /api/vehicles`, `PATCH/DELETE /api/vehicles/:vehicleId` | Bearer | User-isolated saved vehicle CRUD |
+| **Admin** | `/api/admin/summary`, `/locations`, `/locations/:id/slots`, `/bookings` | Admin Bearer | System metrics, location/slot lifecycle management, booking audit |
 
 ---
 
-## 🚀 Setup & Installation (Windows PowerShell)
+## Local Setup (Windows PowerShell)
 
-Follow these steps to set up and run ParkWise locally:
-
-### 1. Clone & Install Dependencies
+### 1. Backend Setup
 ```powershell
-# Navigate into project directory
-cd ParkWise---Your-Smart-Parking-System
-
-# Install backend and development dependencies
 npm install
-```
-
-### 2. Configure Environment Variables
-Create your local `.env` configuration file from the template:
-```powershell
 Copy-Item .env.example .env
 ```
-Open `.env` in your text editor and configure your credentials:
+Configure `.env`:
 ```env
 PORT=5000
 NODE_ENV=development
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/parkwise_eval2?retryWrites=true&w=majority
-TEST_MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/parkwise_eval2_test?retryWrites=true&w=majority
-JWT_SECRET=your_super_secret_jwt_key_at_least_32_characters_long
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>/<application_database>?retryWrites=true&w=majority
+TEST_MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>/<test_database>?retryWrites=true&w=majority
+JWT_SECRET=<your_long_random_secret>
 JWT_EXPIRES_IN=1h
+CORS_ORIGIN=http://localhost:5173
 ```
-> [!NOTE]
-> MongoDB Atlas database targets must support replica set transactions. Ensure your current IP address is added to your MongoDB Atlas Network Access IP Access List.
-
-### 3. Verify Database Connectivity
-Test read-only connectivity to both configured databases:
+Initialize database & start the API server:
 ```powershell
-# Check application database connectivity
 npm run db:check
-
-# Check isolated test database connectivity
-npm run db:check:test
-```
-
-### 4. Seed Demo Parking Facilities
-Populate standard parking locations and slots into your application database (idempotent; safe to run):
-```powershell
 npm run seed:demo
-```
-
-### 5. Create Local Administrator Account
-Generate your administrator credentials using the secure interactive CLI (prompts with hidden password input):
-```powershell
 npm run admin:create
-```
-
-### 6. Start Development Server
-```powershell
 npm run dev
 ```
-Open your browser to: **`http://localhost:5000`**
+Backend runs on `http://localhost:5000`.
 
-live deployed site : **`https://parkwise-your-smart-parking-system.onrender.com`**
+### 2. React Frontend Setup (`client/`)
+Open a second terminal:
+```powershell
+cd client
+npm install
+npm run dev
+```
+Frontend runs on `http://localhost:5173` (Vite proxies `/api` to `http://localhost:5000` locally, or uses `VITE_API_BASE_URL` when set).
 
 ---
 
-## 🧪 Automated Testing & Verification
+## Verification & Testing Commands
 
-The test suite runs using Node's native `node:test` runner.
-
-| Command | Suite Scope | Description |
-| :--- | :--- | :--- |
-| `npm run lint` | Syntax Linting | Validates strict JavaScript syntax across all 49 backend and frontend files. |
-| `npm run test:unit` | Comprehensive Unit Tests | 273 tests across 20 suites covering foundation, DB lifecycle, auth rate limits, booking concurrency, DTO sanitization, and frontend UI logic. |
-| `npm run test:integration` | Replica Set Integration | 7 tests verifying compound indexes, slot code uniqueness, coordinate bounds, passwordHash suppression, and multi-document transactions. |
-
-To run the safe public Postman collection in Windows PowerShell:
 ```powershell
-postman collection run postman/ParkWise-Eval2.postman_collection.json -e postman/ParkWise-Eval2.environment.example.json -i "01 - System Health & Readiness (Safe)" -i "02 - Location Discovery (Safe Read-Only)"
+# Syntax check across backend & legacy frontend files
+npm run lint
+
+# Run unit tests (tests/ directory)
+npm run test:unit
+
+# Run MongoDB replica-set integration tests (uses TEST_MONGODB_URI)
+npm run test:integration
+
+# Build React SPA for production
+cd client; npm run build
 ```
 
 ---
 
-## 📖 Key Documentation & Evaluation Resources
+## Honest Technical Boundaries
 
-- 📋 [**Evaluation Demo Checklist**](file:///c:/Users/Madaa/OneDrive/Desktop/ParkWise---Your-Smart-Parking-System/docs/FINAL-DEMO-CHECKLIST.md) — Pre-flight setup, 4–5 minute evaluation demo sequence, and troubleshooting guide.
-- 🎯 [**Evaluation Talking Points**](file:///c:/Users/Madaa/OneDrive/Desktop/ParkWise---Your-Smart-Parking-System/docs/EVALUATION-TALKING-POINTS.md) — 90-second elevator pitch, double-booking prevention explanation, and team Q&A prep.
-- 📚 [**Syllabus Mapping & Code Evidence**](file:///c:/Users/Madaa/OneDrive/Desktop/ParkWise---Your-Smart-Parking-System/docs/SYLLABUS.md) — Direct mapping of syllabus Topics 25–41 to exact files, lines, and functions.
-- 📬 [**Postman Testing Guide**](file:///c:/Users/Madaa/OneDrive/Desktop/ParkWise---Your-Smart-Parking-System/docs/API-TESTING.md) — Instructions for importing collections, environment variable setup, dynamic token capture, and RBAC testing.
-- 📈 [**Feature Progression Status**](file:///c:/Users/Madaa/OneDrive/Desktop/ParkWise---Your-Smart-Parking-System/docs/feature-status.md) — Detailed milestone audit from Stage 0 to Stage 14.
-
----
-
-## ⚖️ Honest Technical Boundaries & Limitations
-
-To maintain academic and professional integrity, ParkWise clearly documents features intentionally outside the scope of this project:
-- **No Real Payment Gateway**: ParkWise records and computes tariffs using non-negative integer paise (`pricePerHourPaise`), but does not integrate Stripe, Razorpay, or credit card processors.
-- **No File Uploads**: The application does not use Multer or store binary files; facility representations use vector icons and OpenStreetMap coordinates.
-- **No Advance Reservations**: Bookings are immediate on-demand allocations. Advance calendar date reservations are not supported.
-- **No WebSockets**: Live countdown timers use client-side interval clocks synchronized to server timestamp offsets (`serverClockOffset`), with graceful visibility pausing.
-- **No Framework Dependencies**: Built with Vanilla JS and CSS for maximum standards compliance; does not use React, Vue, or Tailwind.
-- **No Government Vehicle Verification**: Vehicle registration numbers are validated and normalized, but not checked against an external transport department registry.
-- **No PDF Exporting**: Booking history and admin audit tables render in-browser with pagination and search; PDF generation libraries are omitted.
+To keep the scope realistic and transparent, the following items are intentionally out of scope:
+- **No Real Payment Gateway:** Tariffs are computed and stored as non-negative integer paise (`pricePerHourPaise`); Stripe/Razorpay checkout is not integrated.
+- **No File Uploads:** Facility icons and maps use vector SVGs and OpenStreetMap coordinates without Multer binary uploads.
+- **No Advance Calendar Reservations:** Bookings are immediate on-demand allocations (1–24 hours).
+- **No WebSockets:** Live countdowns use `serverTime`-synchronized client intervals and periodic visibility-aware polling.
+- **No External Vehicle Registry or PDF Export:** Vehicle numbers are validated by pattern and normalized locally; booking history renders interactively in-browser.
