@@ -2,11 +2,16 @@
 
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');
 
-// Deterministically load the root .env file regardless of current working directory
-const rootEnvPath = path.resolve(__dirname, '..', '..', '.env');
+// Load CE2/.env first when present, otherwise fall back to the repository root .env
+const ce2EnvPath = path.resolve(__dirname, '..', '..', '.env');
+const repoRootEnvPath = path.resolve(__dirname, '..', '..', '..', '.env');
+const rootEnvPath = fs.existsSync(ce2EnvPath)
+  ? ce2EnvPath
+  : (fs.existsSync(repoRootEnvPath) ? repoRootEnvPath : ce2EnvPath);
 dotenv.config({ path: rootEnvPath });
 
 /**

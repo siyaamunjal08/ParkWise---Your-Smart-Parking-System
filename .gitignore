@@ -38,10 +38,20 @@ build/
 # not have to push
 /docs
 
-# Client (Vite / React)
-client/node_modules/
-client/dist/
-client/.env
-client/.env.local
+# CE2 (Backend + Eval-2 MVC)
+CE2/node_modules/
+CE2/.env
+CE2/.env.local
+CE2/.env.*.local
+!CE2/.env.example
+
+# FE (React + Vite Frontend)
+FE/node_modules/
+FE/dist/
+FE/dist-ssr/
+FE/.env
+FE/.env.local
+FE/.env.*.local
+!FE/.env.example
 
 .agents/

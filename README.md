@@ -1,6 +1,6 @@
 # ParkWise — Smart Parking Management System (Full MERN Stack)
 
-**ParkWise** is a full-stack smart parking discovery, booking, and facility management platform built iteratively across **three evaluations**: starting as a client-side web app in **Eval-1**, adding a secure Node.js + Express 5 + MongoDB Atlas backend in **Eval-2**, and upgrading the frontend into a modern **React + Vite + Tailwind CSS Single Page Application** connected cross-origin via **Axios & CORS** in **Eval-3**.
+**ParkWise** is a full-stack smart parking discovery, booking, and facility management platform organized cleanly across **three evaluation folders**: starting as a static client-side web app in **`CE1/`**, adding a secure Node.js + Express 5 + MongoDB Atlas MVC backend in **`CE2/`**, and upgrading the frontend into a modern **React + Vite + Tailwind CSS Single Page Application** connected cross-origin via **Axios & CORS** in **`FE/`**.
 
 ---
 
@@ -15,11 +15,11 @@
 
 ## Evolution Across All 3 Evaluations
 
-| Evaluation | Focus Area | Key Technologies & Deliverables |
-| :--- | :--- | :--- |
-| **Eval-1 (CE1)** | Static Frontend & Browser Storage | Semantic HTML5, CSS3 glassmorphism dark UI, modular Vanilla JavaScript, client-side validation (`validation.js`), `localStorage`/`sessionStorage` mock data adapter (`storage.js`), `data/parking.json` 60-slot seed template. |
-| **Eval-2 (CE2)** | Backend MVC, Security & Concurrency | Node.js, Express 5 (`express`), MongoDB Atlas & Mongoose 8, MVC + Service layer (`models/`, `controllers/`, `routes/`, `middleware/`, `services/`), `bcryptjs` password hashing, JWT Bearer auth, RBAC (`requireAuth`, `requireAdmin`), Helmet CSP, rate limiting, MongoDB ACID transactions, UUIDv4 `requestId` idempotency, 30s booking expiry sweeper, Postman collection, and `node:test` unit + integration suites. |
-| **Eval-3 (FE)** | React SPA & MERN Integration | React + Vite (`client/`), JSX functional components, `props`, `useState`, controlled forms, conditional rendering, lists & keys, `useEffect` (with debounce, polling, Leaflet map, and timer cleanup), React Router (`BrowserRouter`, nested `MainLayout`/`AuthLayout` with `<Outlet />`, parameterized `/booking/:locationId`), Context API (`AuthContext`, `ToastContext`), Axios request/response interceptors, Tailwind CSS responsive layouts, Protected/Admin/Guest route guards, Express `cors`, and Netlify SPA routing (`netlify.toml`). |
+| Evaluation | Folder | Focus Area | Key Technologies & Deliverables |
+| :--- | :--- | :--- | :--- |
+| **Eval-1** | `CE1/` | Static Frontend & Browser Storage | Semantic HTML5, CSS3 glassmorphism dark UI, modular Vanilla JavaScript, client-side validation (`validation.js`), `localStorage`/`sessionStorage` data adapter (`storage.js`), and `data/parking.json` 60-slot template. |
+| **Eval-2** | `CE2/` | Backend MVC, Security & Concurrency | Node.js, Express 5 (`express`), MongoDB Atlas & Mongoose (`server/models/`, `server/controllers/`, `server/routes/`, `server/middleware/`, `server/services/`), `bcryptjs` password hashing, JWT Bearer auth, RBAC (`requireAuth`, `requireAdmin`), Helmet CSP, rate limiting, MongoDB ACID transactions, UUIDv4 `requestId` idempotency, 30s booking expiry sweeper, static `public/` client, Postman collection, and `node:test` unit + integration suites (`tests/`). |
+| **Eval-3** | `FE/` | React SPA & MERN Integration | React 19 + Vite (`FE/`), JSX functional components, `props`, `useState`, controlled forms, conditional rendering, lists & keys, `useEffect` (with debounce, polling, Leaflet map, and timer cleanup), React Router (`BrowserRouter`, nested `MainLayout`/`AuthLayout` with `<Outlet />`, parameterized `/booking/:locationId`), Context API (`AuthContext`, `ToastContext`), Axios request/response interceptors, Tailwind CSS v4 responsive layouts, Protected/Admin/Guest route guards, Express `cors`, and Netlify SPA routing (`netlify.toml` + `FE/public/_redirects`). |
 
 ---
 
@@ -46,16 +46,16 @@
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │                   React SPA Frontend (Netlify)                       │
-│   client/ — React + Vite + Tailwind CSS + React Router + Leaflet     │
+│   FE/ — React 19 + Vite + Tailwind CSS + React Router + Leaflet      │
 │   Context API (Auth & Toast) • Axios Interceptors • sessionStorage   │
 └──────────────────────────────────┬───────────────────────────────────┘
                                    │ HTTPS REST + CORS + Bearer JWT
 ┌──────────────────────────────────▼───────────────────────────────────┐
 │                  Express 5 API Server (Render)                       │
-│   server/ — CORS • Helmet • Rate Limiter • Auth/RBAC Middleware      │
+│   CE2/server/ — CORS • Helmet • Rate Limiter • Auth/RBAC Middleware  │
 │   MVC Controllers • Booking Transaction Service • Expiry Sweeper     │
 └──────────────────────────────────┬───────────────────────────────────┘
-                                   │ Mongoose 8 (Replica Set)
+                                   │ Mongoose (Replica Set)
 ┌──────────────────────────────────▼───────────────────────────────────┐
 │                      MongoDB Atlas Cluster                           │
 │   Users • ParkingLocations • ParkingSlots • Bookings • Vehicles      │
@@ -67,32 +67,43 @@
 ## Repository Structure
 
 ```text
-ParkWise-Eval-3/
-├── client/                  # Eval-3 React + Vite + Tailwind SPA (deployed on Netlify)
-│   ├── public/              # Static assets & SPA _redirects backup
-│   └── src/
-│       ├── components/      # Reusable functional components (layout, common, auth, locations, booking, dashboard, admin)
-│       ├── context/         # AuthContext & ToastContext (Context API + useContext)
-│       ├── hooks/           # Custom hooks (useDebounce, useCountdown)
-│       ├── pages/           # Route pages (Home, Locations, Booking, Login, Register, Dashboard, History, Admin, NotFound)
-│       ├── services/        # Axios instance + auth, location, booking, vehicle & admin API modules
-│       └── utils/           # Validation, formatters, sessionStorage helper, safe returnUrl guard
-├── server/                  # Eval-2 Express 5 MVC Backend (deployed on Render)
-│   ├── config/              # Environment validation & MongoDB connection
-│   ├── controllers/         # Auth, location, booking & vehicle request handlers
-│   ├── middleware/          # JWT/RBAC auth guards & rate limiters
-│   ├── models/              # Mongoose schemas (User, ParkingLocation, ParkingSlot, Booking, Vehicle)
-│   ├── routes/              # REST route definitions (/api/auth, /locations, /bookings, /vehicles, /admin)
-│   ├── scripts/             # DB check, demo seeder, interactive admin CLI, syntax linter
-│   ├── services/            # Atomic booking transactions, cancellation, recommendations & expiry sweeper
-│   └── utils/               # Password hashing, JWT signing & DTO sanitization
-├── public/                  # Eval-1 / Eval-2 Vanilla HTML/CSS/JS frontend (retained for legacy test suite)
-├── data/                    # Original 60-slot parking.json seed template
-├── postman/                 # Postman v2.1 collection & environment template
-├── tests/                   # Node native test runner unit & integration suites
-├── netlify.toml             # Netlify build settings (base = "client") & SPA /* -> /index.html 200 redirect
-├── package.json             # Backend scripts & dependencies
-└── .env.example             # Backend environment template
+ParkWise/
+├── CE1/                     # Continuous Evaluation 1 — Vanilla HTML, CSS, JS & data/parking.json
+│   ├── assets/images/       # SVG illustrations and icons
+│   ├── css/                 # Page stylesheets (style, auth, booking, dashboard, history)
+│   ├── data/                # Original 60-slot parking.json template
+│   ├── js/                  # Vanilla JS modules & localStorage adapter
+│   └── *.html               # Static pages (index, booking, dashboard, history, login, register)
+├── CE2/                     # Continuous Evaluation 2 — Express 5 MVC Backend (deployed on Render)
+│   ├── server/
+│   │   ├── config/          # Environment validation (.env resolution) & MongoDB connection
+│   │   ├── controllers/     # Auth, location, booking & vehicle request handlers
+│   │   ├── middleware/      # JWT/RBAC auth guards & rate limiters
+│   │   ├── models/          # Mongoose schemas (User, ParkingLocation, ParkingSlot, Booking, Vehicle)
+│   │   ├── routes/          # REST route definitions (/api/auth, /locations, /bookings, /vehicles, /admin)
+│   │   ├── scripts/         # DB check, demo seeder, interactive admin CLI, syntax linter
+│   │   ├── services/        # Atomic booking transactions, cancellation, recommendations & expiry sweeper
+│   │   └── utils/           # Password hashing, JWT signing & DTO sanitization
+│   ├── public/              # Eval-2 Vanilla HTML/CSS/JS frontend (retained for CE2 test suite)
+│   ├── data/                # 60-slot parking.json template served at /data/parking.json
+│   ├── postman/             # Postman v2.1 collection & environment template
+│   ├── tests/               # Node native test runner unit & integration suites
+│   ├── package.json         # Backend scripts & dependencies
+│   └── .env.example         # Backend environment template
+├── FE/                      # Eval-3 React 19 + Vite + Tailwind v4 SPA (deployed on Netlify)
+│   ├── public/              # Static assets & SPA _redirects fallback
+│   ├── src/
+│   │   ├── components/      # Reusable functional components (layout, common, auth, locations, booking, dashboard, admin)
+│   │   ├── context/         # AuthContext & ToastContext (Context API + useContext)
+│   │   ├── hooks/           # Custom hooks (useDebounce, useCountdown)
+│   │   ├── pages/           # Route pages (Home, Locations, Booking, Login, Register, Dashboard, History, Admin, NotFound)
+│   │   ├── services/        # Axios instance + auth, location, booking, vehicle & admin API modules
+│   │   └── utils/           # Validation, formatters, sessionStorage helper, safe returnUrl guard
+│   ├── package.json         # Frontend scripts & dependencies
+│   └── .env.example         # Frontend environment template (VITE_API_BASE_URL)
+├── netlify.toml             # Netlify build settings (base = "FE", publish = "dist") & /* -> /index.html 200 redirect
+├── package.json             # Root monorepo helper scripts delegating to CE2 and FE
+└── README.md                # Project documentation
 ```
 
 ---
@@ -114,12 +125,12 @@ ParkWise-Eval-3/
 
 ## Local Setup (Windows PowerShell)
 
-### 1. Backend Setup
+### 1. Backend Setup (`CE2/`)
 ```powershell
-npm install
-Copy-Item .env.example .env
+npm --prefix CE2 install
+Copy-Item CE2/.env.example .env
 ```
-Configure `.env`:
+Configure `.env` (at repo root or `CE2/.env`):
 ```env
 PORT=5000
 NODE_ENV=development
@@ -131,38 +142,44 @@ CORS_ORIGIN=http://localhost:5173
 ```
 Initialize database & start the API server:
 ```powershell
-npm run db:check
+npm --prefix CE2 run db:check
 npm run seed:demo
 npm run admin:create
-npm run dev
+npm run dev:be
 ```
 Backend runs on `http://localhost:5000`.
 
-### 2. React Frontend Setup (`client/`)
+### 2. React Frontend Setup (`FE/`)
 Open a second terminal:
 ```powershell
-cd client
-npm install
-npm run dev
+npm --prefix FE install
+npm run dev:fe
 ```
 Frontend runs on `http://localhost:5173` (Vite proxies `/api` to `http://localhost:5000` locally, or uses `VITE_API_BASE_URL` when set).
+
+---
+
+## Deployment Configuration
+
+- **Render (`CE2/` Backend):** Root `package.json` includes `postinstall` (`npm --prefix CE2 install`) and `start` (`npm --prefix CE2 start`), so Render works whether Root Directory is `.` or `CE2`. Set `MONGODB_URI`, `JWT_SECRET`, and `CORS_ORIGIN=https://parkwise-your-smart-parking-system.netlify.app` in Render Environment Variables.
+- **Netlify (`FE/` Frontend):** Root `netlify.toml` sets `base = "FE"`, `command = "npm run build"`, `publish = "dist"`, and SPA `/* -> /index.html` (`200`), alongside `FE/public/_redirects`. Set `VITE_API_BASE_URL=https://parkwise-your-smart-parking-system.onrender.com` in Netlify Environment Variables (and if Netlify UI overrides Base directory, set it to `FE` or leave blank).
 
 ---
 
 ## Verification & Testing Commands
 
 ```powershell
-# Syntax check across backend & legacy frontend files
+# Syntax check across backend/legacy files (CE2) and oxlint across React files (FE)
 npm run lint
 
-# Run unit tests (tests/ directory)
+# Run CE2 unit tests (tests/ directory)
 npm run test:unit
 
-# Run MongoDB replica-set integration tests (uses TEST_MONGODB_URI)
+# Run CE2 MongoDB replica-set integration tests (uses TEST_MONGODB_URI)
 npm run test:integration
 
-# Build React SPA for production
-cd client; npm run build
+# Build React SPA for production (outputs to FE/dist)
+npm run build:fe
 ```
 
 ---

@@ -1,8 +1,8 @@
-﻿// server/server.js — HTTP listener, database initialization & lifecycle management
+// server/server.js — HTTP listener, database initialization & lifecycle management
 
 'use strict';
 
-require('dotenv').config();
+require('./config/env');
 
 const http = require('http');
 const app  = require('./app');
